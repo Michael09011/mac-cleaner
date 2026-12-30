@@ -1,3 +1,10 @@
 # Testing
 Run `swift run CleanChecks` on macOS in a developer checkout. It creates synthetic files in a unique private /private/tmp fixture. It checks logical size, protected paths, symlink/missing root, path traversal, duplicate hashing, cancellation, entry limits, active-process policy refusal, exclusive quarantine/restore, no-overwrite, changed-file refusal, and a 10,000-file bounded sample. The process-policy test is synthetic, not actual operating-system file-use detection. Real permission failures may depend on macOS/TCC; remain unverified until a dedicated unprivileged test. No real user file deletion.
 Before any release, verify ARM64 architecture with file/lipo, codesign verification, DMG checksum and launch, clean install with no extra permissions, sidebar navigation, explicit folder scan/cancel/search, language/theme, and actual hardware readings. Do not upload scan output. Keep alpha status until all release gates are met.
+
+## 0.1.0-alpha validation, 2026-12-31 KST
+- Local Apple Silicon M1, macOS 27.2, Command Line Tools/Swift 6.4.2. Xcode.app absent. Debug and release compiled successfully; avoided SwiftUI State macros missing from CLT.
+- 21 synthetic checks passed. A 10,000-file, 640,000-byte fixture scan retained 500 samples; scanner time 0.252 s, whole test process peak RSS approximately 12.7 MB. These are small synthetic files, not a production throughput guarantee.
+- ARM64 executable, ad-hoc signature verification, DMG creation and hdiutil checksum verification passed; no notarization.
+- Actual native .app launched. GUI selected only a synthetic two-file folder: 32 logical bytes, one SHA-256 duplicate group, review-only alert, unchanged hashes. Korean/English/Japanese main-navigation and light/dark switching passed; preferences restored to system. System monitor rendered CPU/RAM/swap/battery/cycles. No real cache or user data cleanup, no privacy permissions requested.
+- Actual full-disk permission-denied edge cases, live process/file locks, production Trash/restore and other pending features remain unverified. No CI dispatched; local build used instead.
