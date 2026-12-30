@@ -21,8 +21,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>MacClean</string>
 <key>CFBundleDisplayName</key><string>MacClean Alpha</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -42,7 +42,7 @@ codesign --verify --deep --strict "$APP"
 file "$APP/Contents/MacOS/MacClean"
 test "$(lipo -archs "$APP/Contents/MacOS/MacClean")" = arm64
 # New filenames only; refuse overwrite.
-DMG="$OUT/MacClean-0.1.0-alpha-arm64.dmg"
+DMG="$OUT/MacClean-0.1.1-alpha-arm64.dmg"
 test ! -e "$DMG"
 ln -s /Applications "$STAGE/image/Applications"
 hdiutil create -srcfolder "$STAGE/image" -volname "MacClean Alpha" -format UDZO "$DMG"

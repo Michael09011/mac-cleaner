@@ -1,6 +1,6 @@
 # MacClean
 
-Free, local-first macOS maintenance and development storage inspector. **0.1.0-alpha**. Native Swift + SwiftUI; ARM64 first; macOS 14+ compilation target (older releases not yet tested).
+Free, local-first macOS maintenance and development storage inspector. **0.1.1-alpha**. Native Swift + SwiftUI; ARM64 first; macOS 14+ compilation target (older releases not yet tested).
 
 ## What works
 - Dashboard with logical volume capacity/free space, chip and physical memory.
@@ -9,14 +9,14 @@ Free, local-first macOS maintenance and development storage inspector. **0.1.0-a
 - User-selected folder analysis: bounded largest-file sample, old-file filter, project/build directory markers, optional SHA-256 duplicate comparison. Skips links and selected protected names; hard links counted once per target. Totals are logical size, not recoverable allocation; overlapping categories must not be summed.
 - Application bundles, exact bundle-id related paths for review; launch agent/daemon plist inventory.
 - Hardware, memory estimate, sampled CPU utilization, 1-minute load internally, swap, pressure where available, battery percentage and cycle count when reported, optional process list. Unknown stays unknown.
-- Native navigation, Korean/English/Japanese main UI, light/dark/system, cancellable background scans, progress, search, selection and review-only plan. Technical target labels/reasons currently English.
+- Native navigation, Korean/English/Japanese main UI, light/dark/system, cancellable background scans, progress, search, selection and explicitly approved Trash plan. Technical target labels/reasons currently English.
 - No dependencies, network requests, account, telemetry, sudo, Full Disk Access prompts, auto-start or privileged helper.
 
 ## Alpha safety gate
-**All live cleanup, removal, startup changes, Docker pruning and Trash emptying are disabled**, even after selection. The isolated executable tests no-overwrite quarantine/restore with synthetic files; do not confuse that with a production deletion engine. Protected or inaccessible data must not be treated as safe to delete. No actual user-file cleanup is tested. See docs/SAFETY.md and docs/TESTING.md.
+0.1.1-alpha enables a narrow **reversible, selected-file Trash workflow**. Select a fully scanned supported cache, review the exact files and sizes (regular files older than 24 hours, up to 2,000 per plan), then explicitly confirm. Only npm, pnpm, Yarn, pip, uv, Electron, electron-builder, Homebrew and listed browser cache roots are eligible. Related executable and open-file checks run before processing; unknown checks, stale metadata, hard links, symlinks, cross-volume moves and permission errors block files. The independent journal is stored locally. Restore is exclusive, never overwrites an existing path and requires the Trash item and original parent to still exist. Cancel stops subsequent files. Actual reclaimed space is not guaranteed until the user empties Trash using Finder. The app does not permanently delete files or empty Trash. No real user cache has been moved in testing. See docs/SAFETY.md and docs/TESTING.md.
 
 ## Pending
-Production Trash transaction/recovery journal and open-file/process validation; complete app uninstall dependency analysis; Docker local-daemon object inventory; login items and management; full old/duplicate file indexing; precise APFS allocated/shared clone space; continuous monitoring graphs, additional battery health metrics; full technical-string localization. Do not treat candidate sizes as guaranteed reclaimed bytes. No public release yet.
+Broader safe cache/log/temp cleanup; production process/open-file detection on different OS versions; Trash/TCC behavior on actual user data; batch restore and complete persistent success/failure history; complete app uninstall dependency analysis; Docker local-daemon inventory/prune; login-item management; full old/duplicate indexing; APFS physical/shared clone sizes; continuous monitoring graphs, complete technical-string localization. Never treat scan totals as guaranteed reclaimable bytes. No public release.
 
 ## Build
 Command Line Tools with a macOS SDK and Swift 5.9+ (tested with Swift 6.4.2; Xcode app not required on tested host).

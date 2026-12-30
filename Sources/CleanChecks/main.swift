@@ -72,4 +72,52 @@ let scale=Scan.run(Target("Synthetic bulk",big.path,.disk,.protected,"synthetic"
 let elapsed=CFAbsoluteTimeGetCurrent()-now
 check(scale.files==10000 && scale.bytes==640000 && scale.samples.count==500 && !scale.partial,"10,000-file bounded sample")
 print(String(format:"SYNTHETIC SCAN: %.3f sec, %d files, retained samples %d",elapsed,scale.files,scale.samples.count))
-print("PASS TOTAL \(passed); no real user files touched; no live cleanup path")
+print("PASS BASELINE \(passed); no real user files touched")
+
+// Production cleanup API with fixture-only guard: same code, no real Trash.
+let fixtureHome=root.path
+try fm.createDirectory(atPath:fixtureHome+"/Library/Application Support",withIntermediateDirectories:true)
+try fm.createDirectory(atPath:fixtureHome+"/.Trash",withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+let cache=fixtureHome+"/.npm/_cacache"
+try fm.createDirectory(atPath:cache,withIntermediateDirectories:true)
+let cacheFile=cache+"/old-data"
+try Data("cache".utf8).write(to:URL(fileURLWithPath:cacheFile))
+try fm.setAttributes([.modificationDate:Date(timeIntervalSinceNow:-172800)],ofItemAtPath:cacheFile)
+try Data("fresh".utf8).write(to:URL(fileURLWithPath:cache+"/fresh"))
+try Data("secret".utf8).write(to:URL(fileURLWithPath:cache+"/token.txt"))
+try fm.setAttributes([.modificationDate:Date(timeIntervalSinceNow:-172800)],ofItemAtPath:cache+"/token.txt")
+try fm.createSymbolicLink(atPath:cache+"/pointer",withDestinationPath:outside.path)
+let live=try CacheCleaner(testHome:fixtureHome,busy:false)
+let busy=try CacheCleaner(testHome:fixtureHome,busy:true)
+let plan=live.prepare(roots:[cache,source.path])
+check(plan.files.count==1 && plan.files[0].path==cacheFile,"production plan: only old allowlisted regular file")
+check(busy.execute(plan).moved==0 && fm.fileExists(atPath:cacheFile),"production busy guard blocks")
+let executed=live.execute(plan)
+if executed.moved != 1 {print("production move failure",executed.failures)}
+check(executed.moved==1 && executed.bytes==5 && !fm.fileExists(atPath:cacheFile),"production Trash transaction")
+check(fm.fileExists(atPath:cache+"/fresh") && fm.fileExists(atPath:cache+"/token.txt"),"production preserves fresh and protected items")
+let history=live.history();guard let receipt=history.first(where:{live.canRestore($0)}) else{fatalError("Receipt missing")}
+check(live.canRestore(receipt),"persistent receipt reload")
+try Data("collision".utf8).write(to:URL(fileURLWithPath:cacheFile))
+do{try live.restore(receipt);check(false,"production collision refused")}catch{check(true,"production collision refused")}
+try fm.removeItem(atPath:cacheFile) // synthetic collision only
+try live.restore(receipt)
+check((try! String(contentsOfFile:cacheFile,encoding:.utf8))=="cache" && !live.canRestore(receipt),"production restore verified")
+let next=live.prepare(roots:[cache])
+try Data("changed".utf8).write(to:URL(fileURLWithPath:cacheFile))
+check(live.execute(next).moved==0,"production stale plan refused")
+let blockedDir=cache+"/blocked"
+try fm.createDirectory(atPath:blockedDir,withIntermediateDirectories:false)
+let blockedFile=blockedDir+"/old"
+try Data("old".utf8).write(to:URL(fileURLWithPath:blockedFile))
+try fm.setAttributes([.modificationDate:Date(timeIntervalSinceNow:-172800)],ofItemAtPath:blockedFile)
+let permissionPlan=live.prepare(roots:[cache])
+try fm.setAttributes([.posixPermissions:0o000],ofItemAtPath:blockedDir)
+let permissionOutcome=live.execute(permissionPlan)
+try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:blockedDir)
+check(permissionOutcome.moved==0 && fm.fileExists(atPath:blockedFile),"production permission error preserves file")
+let linkPlan=live.prepare(roots:[cache])
+try fm.moveItem(atPath:blockedDir,toPath:cache+"/original-dir")
+try fm.createSymbolicLink(atPath:blockedDir,withDestinationPath:cache+"/original-dir")
+check(live.execute(linkPlan).moved==0 && fm.fileExists(atPath:cache+"/original-dir/old"),"production ancestor swap to symlink refused")
+print("ALL CHECKS PASSED: \(passed)")
